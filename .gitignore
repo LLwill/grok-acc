@@ -1,0 +1,33 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+dist/
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+
+# secrets / local runtime
+config.json
+config.local.json
+config.json.bak*
+.env
+panel_state.json
+accounts_*.txt
+emails_used.txt
+mail_credentials.txt
+cpa_auths/
+cookies/
+screenshots/
+logs/
+*.log
+*.bak
+*.pid
+*.stop
+*.jsonl
+
+# browser / generated artifacts
+.download_cache/
+tmp/
+temp/

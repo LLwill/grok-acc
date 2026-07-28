@@ -1,0 +1,37 @@
+# mise — grok-acc stable registrar
+# toolchain: mise manages Python/venv, uv manages packages
+
+[tools]
+python = "3.13"
+
+[env]
+_.python.venv = { path = ".venv", create = true }
+PROJECT_ROOT = "{{config_root}}"
+
+[tasks.deps]
+run = "uv sync"
+description = "Sync Python deps from uv.lock / pyproject"
+
+[tasks.check]
+run = "python -m py_compile grok_register_ttk.py register_cli.py cpa_export.py tab_pool.py web_panel.py cpa_xai/*.py scripts/*.py"
+description = "Syntax check"
+
+[tasks.setup]
+run = """
+if [ ! -f config.json ]; then cp config.example.json config.json; echo 'created config.json from example'; else echo 'config.json already exists'; fi
+uv sync
+python -c "from DrissionPage import Chromium; print('DrissionPage OK')"
+"""
+description = "Create config.json + install deps"
+
+[tasks.register]
+description = "Register accounts (default 1). Example: mise run register -- --extra 3 --threads 1"
+run = "uv run python -u register_cli.py"
+
+[tasks.gui]
+run = "uv run python grok_register_ttk.py"
+description = "Start TTK GUI (needs desktop session)"
+
+[tasks.mail-debug]
+run = "uv run python cf_mail_debug.py"
+description = "Debug Cloudflare / mail provider connectivity"
