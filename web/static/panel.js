@@ -1,6 +1,10 @@
 let ACCOUNTS = [];
 let CLASH = {groups:{}, currentGroup:'', currentNode:'', exit_ip:''};
 
+function setText(id, value){
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
 async function api(url, opts={}) {
   const res = await fetch(url, {
     headers: {'Content-Type':'application/json', ...(opts.headers||{})},
@@ -18,6 +22,11 @@ function toast(msg){
 function pill(el, text, cls){ el.className='pill '+cls; el.innerHTML=`<span class="dot"></span>${text}`; }
 function short(s,n=22){ s=String(s||''); return s.length>n?s.slice(0,n)+'…':s; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function switchPanel(name){
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${name}`));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.panel === name));
+  try { localStorage.setItem('grokAccPanel', name); } catch(e) {}
+}
 
 async function refreshStatus(){
   const s = await api('/api/status');
@@ -34,6 +43,10 @@ async function refreshStatus(){
     : '';
   document.getElementById('pidInfo').textContent = alive ? `pid ${s.scheduler.pid}` : 'not running';
   document.getElementById('updatedAt').textContent = s.time || '';
+  setText('navOverviewMeta', alive ? 'running' : 'idle');
+  setText('navRegisterMeta', alive ? (s.scheduler?.phase || 'running') : 'stopped');
+  setText('navAccountsMeta', `${s.counts.accounts}/${s.counts.cpa_auths}`);
+  setText('navLogsMeta', String(s.counts.logs || 0));
   applyReauthStatus(s.reauth || {});
   // Do NOT overwrite scheduler inputs on every poll — that makes fields uneditable.
   // Prefs are loaded once via applySchedulerPrefs() / after save.
@@ -69,6 +82,7 @@ function applyReauthStatus(r){
   const text = alive ? (stop ? '补号停止中' : '补号运行中') : '补号已停止';
   pill(document.getElementById('reauthPill'), text, alive ? (stop ? 'warn' : 'ok') : 'bad');
   document.getElementById('reauthPidInfo').textContent = alive ? `pid ${r.pid}` : 'not running';
+  setText('navReauthMeta', alive ? `${r.index??'-'}/${r.total??'-'}` : 'stopped');
   const summary = document.getElementById('reauthSummary');
   summary.innerHTML = `
     <div>phase</div><div>${esc(r.phase||'-')}</div>
@@ -91,6 +105,7 @@ function applyClash(c){
   document.getElementById('clashHint').textContent = ok
     ? `策略组 ${Object.keys(c.groups||{}).length} 个；当前 ${c.current?.group||'-'} → ${c.current?.node||'-'}`
     : (c && c.error) || '无法连接 Clash API';
+  setText('navNetworkMeta', ok ? (c.current?.leaf || c.current?.node || 'OK') : 'down');
   const sel = document.getElementById('clashGroup');
   const groups = Object.keys(c.groups||{});
   const prev = sel.value || c.current?.group || '';
@@ -368,5 +383,9 @@ async function refreshAll(){
   }catch(e){ toast('刷新失败: '+e.message); }
 }
 refreshAll();
+try {
+  const savedPanel = localStorage.getItem('grokAccPanel');
+  if (savedPanel) switchPanel(savedPanel);
+} catch(e) {}
 setInterval(()=>{ if(!document.hidden) refreshStatus(); }, 4000);
 setInterval(()=>{ if(!document.hidden) loadLog(); }, 8000);

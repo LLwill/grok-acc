@@ -7,183 +7,251 @@
   <link rel="stylesheet" href="/static/panel.css" />
 </head>
 <body>
-  <header>
+  <header class="topbar">
     <div>
-      <h1>Grok-Acc 控制台</h1>
-      <div class="sub">调度 · 账号 · 日志 · 配置 · Clash 节点</div>
+      <h1>Grok-Acc</h1>
+      <div class="sub">注册调度 / 补号 / 节点 / 日志</div>
     </div>
     <div class="row">
       <span id="alivePill" class="pill warn"><span class="dot"></span>检测中</span>
+      <span id="reauthPill" class="pill warn"><span class="dot"></span>补号检测中</span>
       <span id="clashPill" class="pill warn">Clash</span>
       <button class="ghost" onclick="refreshAll()">刷新</button>
       <button class="primary" onclick="runOnce()">立即注册 1 个</button>
     </div>
   </header>
 
-  <div class="wrap">
-    <div class="grid">
-      <div class="card span-3"><div class="k">调度状态</div><div class="v" id="phase">-</div><div class="muted mono" id="phaseMsg"></div></div>
-      <div class="card span-3"><div class="k">账号 / CPA</div><div class="v" id="accountCount">-</div><div class="muted">CPA <span id="cpaCount">-</span> · 日志 <span id="logCount">-</span></div></div>
-      <div class="card span-3"><div class="k">下次执行</div><div class="v sm" id="nextRun">-</div><div class="muted mono" id="intervalInfo"></div></div>
-      <div class="card span-3"><div class="k">当前出口 / 节点</div><div class="v sm" id="exitInfo">-</div><div class="muted mono" id="nodeInfo"></div></div>
+  <div class="shell">
+    <aside class="sidebar">
+      <button class="nav-item active" data-panel="overview" onclick="switchPanel('overview')">
+        <span>总览</span>
+        <small id="navOverviewMeta">-</small>
+      </button>
+      <button class="nav-item" data-panel="reauth" onclick="switchPanel('reauth')">
+        <span>补号</span>
+        <small id="navReauthMeta">-</small>
+      </button>
+      <button class="nav-item" data-panel="register" onclick="switchPanel('register')">
+        <span>注册</span>
+        <small id="navRegisterMeta">-</small>
+      </button>
+      <button class="nav-item" data-panel="network" onclick="switchPanel('network')">
+        <span>节点</span>
+        <small id="navNetworkMeta">-</small>
+      </button>
+      <button class="nav-item" data-panel="accounts" onclick="switchPanel('accounts')">
+        <span>账号</span>
+        <small id="navAccountsMeta">-</small>
+      </button>
+      <button class="nav-item" data-panel="logs" onclick="switchPanel('logs')">
+        <span>日志</span>
+        <small id="navLogsMeta">-</small>
+      </button>
+    </aside>
 
-      <div class="card span-7">
-        <div class="between" style="margin-bottom:10px">
-          <strong>调度控制</strong>
-          <span class="muted mono" id="pidInfo"></span>
+    <main class="workspace">
+      <section id="panel-overview" class="panel active">
+        <div class="section-head">
+          <div>
+            <h2>运行总览</h2>
+            <p id="updatedAt">-</p>
+          </div>
         </div>
-        <div class="form-grid">
-          <div><div class="k">间隔秒</div><input id="intervalSec" type="number" min="60" value="1800" /></div>
-          <div><div class="k">抖动秒</div><input id="jitterSec" type="number" min="0" value="300" /></div>
-          <div><div class="k">每次注册数</div><input id="extra" type="number" min="1" value="1" /></div>
-          <div><div class="k">线程</div><input id="threads" type="number" min="1" max="5" value="1" /></div>
-        </div>
-        <div class="row" style="margin-top:12px">
-          <button class="primary" onclick="saveSchedulerPrefs()">保存调度参数</button>
-          <button class="ok" onclick="startScheduler()">启动调度</button>
-          <button class="danger" onclick="stopScheduler()">停止调度</button>
-          <button onclick="runOnce()">只跑一次</button>
-          <button class="ghost" onclick="restartScheduler()">按新参数重启</button>
-        </div>
-        <div class="hint" style="margin-top:10px">间隔/每次数量/并发改完点“保存调度参数”即可。调度器每轮会热加载参数：下次注册/下次休眠就会用新值。也可点“按新参数重启”立即重载。</div>
-      </div>
 
-      <div class="card span-12">
-        <div class="between" style="margin-bottom:10px">
-          <strong>补号控制</strong>
+        <div class="metric-grid">
+          <div class="metric">
+            <div class="k">调度状态</div>
+            <div class="v" id="phase">-</div>
+            <div class="muted mono" id="phaseMsg"></div>
+          </div>
+          <div class="metric">
+            <div class="k">账号 / CPA</div>
+            <div class="v" id="accountCount">-</div>
+            <div class="muted">CPA <span id="cpaCount">-</span> · 日志 <span id="logCount">-</span></div>
+          </div>
+          <div class="metric">
+            <div class="k">下次执行</div>
+            <div class="v sm" id="nextRun">-</div>
+            <div class="muted mono" id="intervalInfo"></div>
+          </div>
+          <div class="metric">
+            <div class="k">当前出口 / 节点</div>
+            <div class="v sm" id="exitInfo">-</div>
+            <div class="muted mono" id="nodeInfo"></div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <section class="block">
+            <div class="block-title">
+              <h3>注册摘要</h3>
+              <span class="muted mono" id="pidInfo"></span>
+            </div>
+            <div class="kv mono" id="summaryBox">
+              <div>加载中</div><div></div>
+            </div>
+          </section>
+
+          <section class="block">
+            <div class="block-title">
+              <h3>补号摘要</h3>
+              <span class="muted mono" id="reauthPidInfo"></span>
+            </div>
+            <div class="kv mono" id="reauthSummary">
+              <div>phase</div><div>-</div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="panel-reauth" class="panel">
+        <div class="section-head">
+          <div>
+            <h2>补号控制</h2>
+            <p id="reauthPreview">目标预览未运行</p>
+          </div>
           <div class="row">
-            <span id="reauthPill" class="pill warn"><span class="dot"></span>检测中</span>
-            <span class="muted mono" id="reauthPidInfo"></span>
+            <button class="primary" onclick="saveReauthConfig()">保存设置</button>
+            <button onclick="previewReauthTargets()">预览目标</button>
+            <button class="ok" onclick="startReauth()">启动补号</button>
+            <button class="danger" onclick="stopReauth()">停止补号</button>
           </div>
         </div>
-        <div class="grid" style="gap:10px">
-          <div class="span-3">
-            <div class="k">目标源</div>
-            <select id="reauth_target_source">
-              <option value="">local / CPA failed</option>
-              <option value="cpamp">CPAMP 巡检</option>
-              <option value="grok2api">grok2api 过滤</option>
-            </select>
+
+        <div class="block">
+          <div class="form-grid four">
+            <label><span class="k">目标源</span><select id="reauth_target_source"><option value="">local / CPA failed</option><option value="cpamp">CPAMP 巡检</option><option value="grok2api">grok2api 过滤</option></select></label>
+            <label><span class="k">limit（0=全部）</span><input id="reauth_limit" type="number" min="0" value="0" /></label>
+            <label><span class="k">sleep 秒</span><input id="reauth_sleep" type="number" min="0" value="25" /></label>
+            <label><span class="k">jitter 秒</span><input id="reauth_jitter" type="number" min="0" value="8" /></label>
+            <label><span class="k">单账号超时秒</span><input id="reauth_timeout" type="number" min="30" value="300" /></label>
+            <label class="check-row"><input id="reauth_fallback_cache" type="checkbox" />远端失败用缓存</label>
+            <label class="check-row"><input id="reauth_no_resume" type="checkbox" />不跳过历史成功</label>
+            <label class="check-row"><input id="reauth_use_terminal" type="checkbox" />用 Terminal 启动</label>
           </div>
-          <div class="span-3"><div class="k">limit（0=全部）</div><input id="reauth_limit" type="number" min="0" value="0" /></div>
-          <div class="span-3"><div class="k">sleep / jitter 秒</div><div class="row"><input id="reauth_sleep" type="number" min="0" value="25" style="width:calc(50% - 4px)" /><input id="reauth_jitter" type="number" min="0" value="8" style="width:calc(50% - 4px)" /></div></div>
-          <div class="span-3"><div class="k">单账号超时秒</div><input id="reauth_timeout" type="number" min="30" value="300" /></div>
+        </div>
 
-          <div class="span-4"><div class="k">CPAMP base</div><input id="cpamp_inspect_base" /></div>
-          <div class="span-4"><div class="k">CPAMP path</div><input id="cpamp_inspect_path" placeholder="空=最新巡检 run" /></div>
-          <div class="span-4"><div class="k">CPAMP states</div><input id="cpamp_reauth_states" placeholder="reauth" /></div>
+        <div class="two-col">
+          <section class="block">
+            <div class="block-title"><h3>CPAMP</h3></div>
+            <div class="form-grid">
+              <label><span class="k">base</span><input id="cpamp_inspect_base" /></label>
+              <label><span class="k">path</span><input id="cpamp_inspect_path" placeholder="空=最新巡检 run" /></label>
+              <label><span class="k">states</span><input id="cpamp_reauth_states" placeholder="reauth" /></label>
+            </div>
+          </section>
 
-          <div class="span-4"><div class="k">grok2api base</div><input id="grok2api_inspect_base" /></div>
-          <div class="span-4"><div class="k">grok2api provider</div><input id="grok2api_inspect_provider" placeholder="grok_build" /></div>
-          <div class="span-4"><div class="k">grok2api status</div><input id="grok2api_inspect_status" placeholder="reauthRequired" /></div>
+          <section class="block">
+            <div class="block-title"><h3>grok2api</h3></div>
+            <div class="form-grid">
+              <label><span class="k">base</span><input id="grok2api_inspect_base" /></label>
+              <label><span class="k">provider</span><input id="grok2api_inspect_provider" placeholder="grok_build" /></label>
+              <label><span class="k">status</span><input id="grok2api_inspect_status" placeholder="reauthRequired" /></label>
+            </div>
+          </section>
         </div>
-        <div class="row" style="margin-top:12px">
-          <label class="row muted" style="gap:6px"><input id="reauth_fallback_cache" type="checkbox" style="width:auto" />远端失败用缓存</label>
-          <label class="row muted" style="gap:6px"><input id="reauth_no_resume" type="checkbox" style="width:auto" />不跳过历史成功</label>
-          <label class="row muted" style="gap:6px"><input id="reauth_use_terminal" type="checkbox" style="width:auto" />用 Terminal 启动</label>
-        </div>
-        <div class="row" style="margin-top:12px">
-          <button class="primary" onclick="saveReauthConfig()">保存补号设置</button>
-          <button onclick="previewReauthTargets()">预览目标</button>
-          <button class="ok" onclick="startReauth()">启动补号</button>
-          <button class="danger" onclick="stopReauth()">停止补号</button>
-        </div>
-        <div class="kv mono" id="reauthSummary" style="margin-top:12px">
-          <div>phase</div><div>-</div>
-        </div>
-        <div class="hint" id="reauthPreview" style="margin-top:10px">目标预览未运行</div>
-      </div>
+      </section>
 
-      <div class="card span-5">
-        <div class="between" style="margin-bottom:10px">
-          <strong>Clash Meta</strong>
+      <section id="panel-register" class="panel">
+        <div class="section-head">
+          <div>
+            <h2>注册调度</h2>
+            <p>interval / extra / threads</p>
+          </div>
+          <div class="row">
+            <button class="primary" onclick="saveSchedulerPrefs()">保存参数</button>
+            <button class="ok" onclick="startScheduler()">启动调度</button>
+            <button class="danger" onclick="stopScheduler()">停止调度</button>
+            <button onclick="runOnce()">只跑一次</button>
+            <button class="ghost" onclick="restartScheduler()">按新参数重启</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <section class="block">
+            <div class="block-title"><h3>调度参数</h3></div>
+            <div class="form-grid">
+              <label><span class="k">间隔秒</span><input id="intervalSec" type="number" min="60" value="1800" /></label>
+              <label><span class="k">抖动秒</span><input id="jitterSec" type="number" min="0" value="300" /></label>
+              <label><span class="k">每次注册数</span><input id="extra" type="number" min="1" value="1" /></label>
+              <label><span class="k">线程</span><input id="threads" type="number" min="1" max="5" value="1" /></label>
+            </div>
+          </section>
+
+          <section class="block">
+            <div class="block-title">
+              <h3>关键配置</h3>
+              <button class="primary" onclick="saveConfig()">保存配置</button>
+            </div>
+            <div class="form-grid">
+              <label><span class="k">email_provider</span><select id="email_provider"><option value="cloudflare">cloudflare</option><option value="cloudmail">cloudmail</option><option value="duckmail">duckmail</option><option value="yyds">yyds</option></select></label>
+              <label><span class="k">defaultDomains</span><input id="defaultDomains" placeholder="a.com,b.com" /></label>
+              <label><span class="k">cloudflare_api_base</span><input id="cloudflare_api_base" /></label>
+              <label><span class="k">cloudflare_api_key</span><input id="cloudflare_api_key" type="password" /></label>
+              <label><span class="k">cloudflare_auth_mode</span><input id="cloudflare_auth_mode" /></label>
+              <label><span class="k">proxy</span><input id="proxy" /></label>
+              <label><span class="k">cpa_proxy</span><input id="cpa_proxy" /></label>
+              <label><span class="k">cpa_export_enabled</span><select id="cpa_export_enabled"><option value="true">true</option><option value="false">false</option></select></label>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="panel-network" class="panel">
+        <div class="section-head">
+          <div>
+            <h2>Clash Meta</h2>
+            <p id="clashHint">读取 Clash 状态中…</p>
+          </div>
           <div class="row">
             <button class="ghost" onclick="refreshClash()">刷新节点</button>
             <button onclick="switchSelectedNode()">切换到所选</button>
+            <button class="ghost" onclick="probeExit()">探测出口 IP</button>
+            <button class="primary" onclick="saveClashPrefs()">保存偏好</button>
           </div>
         </div>
-        <div class="form-grid">
-          <div><div class="k">API</div><input id="clashApi" value="http://127.0.0.1:9090" /></div>
-          <div><div class="k">Secret（可空）</div><input id="clashSecret" type="password" placeholder="通常为空" /></div>
-          <div><div class="k">策略组</div><select id="clashGroup" onchange="renderNodeOptions()"></select></div>
-          <div><div class="k">节点</div><select id="clashNode"></select></div>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <label class="row muted" style="gap:6px">
-            <input id="autoRotate" type="checkbox" style="width:auto" />
-            每次注册前自动轮换节点
-          </label>
-          <button class="ghost" onclick="saveClashPrefs()">保存偏好</button>
-          <button class="ghost" onclick="probeExit()">探测出口 IP</button>
-        </div>
-        <div class="hint" style="margin-top:8px" id="clashHint">读取 Clash 状态中…</div>
-      </div>
 
-      <div class="card span-6">
-        <div class="between" style="margin-bottom:10px">
-          <strong>关键配置</strong>
-          <button class="primary" onclick="saveConfig()">保存配置</button>
+        <div class="block">
+          <div class="form-grid four">
+            <label><span class="k">API</span><input id="clashApi" value="http://127.0.0.1:9090" /></label>
+            <label><span class="k">Secret</span><input id="clashSecret" type="password" placeholder="通常为空" /></label>
+            <label><span class="k">策略组</span><select id="clashGroup" onchange="renderNodeOptions()"></select></label>
+            <label><span class="k">节点</span><select id="clashNode"></select></label>
+            <label class="check-row wide"><input id="autoRotate" type="checkbox" />每次注册前自动轮换节点</label>
+          </div>
         </div>
-        <div class="form-grid">
+      </section>
+
+      <section id="panel-accounts" class="panel">
+        <div class="section-head">
           <div>
-            <div class="k">email_provider</div>
-            <select id="email_provider">
-              <option value="cloudflare">cloudflare</option>
-              <option value="cloudmail">cloudmail</option>
-              <option value="duckmail">duckmail</option>
-              <option value="yyds">yyds</option>
-            </select>
+            <h2>账号列表</h2>
+            <p id="accountsMeta">-</p>
           </div>
-          <div><div class="k">defaultDomains</div><input id="defaultDomains" placeholder="a.com,b.com" /></div>
-          <div><div class="k">cloudflare_api_base</div><input id="cloudflare_api_base" /></div>
-          <div><div class="k">cloudflare_api_key</div><input id="cloudflare_api_key" type="password" /></div>
-          <div><div class="k">cloudflare_auth_mode</div><input id="cloudflare_auth_mode" /></div>
-          <div><div class="k">proxy</div><input id="proxy" /></div>
-          <div><div class="k">cpa_proxy</div><input id="cpa_proxy" /></div>
-          <div>
-            <div class="k">cpa_export_enabled</div>
-            <select id="cpa_export_enabled"><option value="true">true</option><option value="false">false</option></select>
-          </div>
+          <input id="accountFilter" class="toolbar-input" placeholder="筛选邮箱" oninput="renderAccounts()" />
         </div>
-      </div>
-
-      <div class="card span-6">
-        <div class="between" style="margin-bottom:10px">
-          <strong>运行摘要</strong>
-          <span class="chip" id="updatedAt">-</span>
-        </div>
-        <div class="kv mono" id="summaryBox">
-          <div>加载中</div><div></div>
-        </div>
-      </div>
-
-      <div class="card span-7">
-        <div class="between" style="margin-bottom:10px">
-          <strong>账号列表</strong>
-          <div class="row">
-            <input id="accountFilter" style="width:180px" placeholder="筛选邮箱" oninput="renderAccounts()" />
-            <span class="muted" id="accountsMeta"></span>
-          </div>
-        </div>
-        <div class="scroll">
+        <div class="table-wrap">
           <table>
             <thead><tr><th>#</th><th>Email</th><th>Password</th><th>SSO</th><th>CPA</th><th></th></tr></thead>
             <tbody id="accountsBody"></tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      <div class="card span-5">
-        <div class="between" style="margin-bottom:10px">
-          <strong>日志</strong>
+      <section id="panel-logs" class="panel">
+        <div class="section-head">
+          <div>
+            <h2>日志与配置</h2>
+            <p>logs / config</p>
+          </div>
           <div class="row">
-            <select id="logFile" style="width:230px" onchange="loadLog()"></select>
+            <select id="logFile" class="toolbar-select" onchange="loadLog()"></select>
             <button class="ghost" onclick="loadLog()">刷新</button>
           </div>
         </div>
-        <div class="tabs" style="margin-bottom:8px">
-          <div class="tab active" data-tab="log" onclick="switchMainTab('log')">日志</div>
-          <div class="tab" data-tab="rawcfg" onclick="switchMainTab('rawcfg')">配置原文</div>
+        <div class="tabs">
+          <button class="tab active" data-tab="log" onclick="switchMainTab('log')">日志</button>
+          <button class="tab" data-tab="rawcfg" onclick="switchMainTab('rawcfg')">配置原文</button>
         </div>
         <div id="panelLog">
           <div id="logBox" class="logbox">加载中…</div>
@@ -191,13 +259,11 @@
         <div id="panelRawCfg" style="display:none">
           <textarea id="rawConfig" readonly></textarea>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   </div>
 
   <div id="toast" class="toast"></div>
-
-<script src="/static/panel.js"></script>
-
+  <script src="/static/panel.js"></script>
 </body>
 </html>
